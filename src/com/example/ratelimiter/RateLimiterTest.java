@@ -1,7 +1,7 @@
 package com.example.ratelimiter;
 
 public class RateLimiterTest {
-    public static void main(String[] args) {
+    static void main() {
         basicFunctionalityTest();
         burstHandlingTest_sameTimestamp();
         burstHandlingTest_smallDeltas();
@@ -27,8 +27,7 @@ public class RateLimiterTest {
         for (int i = 1; i <= 6; i++) {
             RateLimiter.Result res = lim.allowRequest("burstUser", t);
             System.out.println("req#" + i + " allowed=" + res.allowed() + " bucket=" + res.limiter().getBucketState("burstUser"));
-            lim = res.limiter(); // 更新 limiter 引用为返回的新实例
-            // rapid requests: same timestamp so no leak
+            lim = res.limiter();
         }
     }
 
@@ -40,7 +39,7 @@ public class RateLimiterTest {
             RateLimiter.Result res = lim.allowRequest("burstUser", t);
             System.out.println("req#" + i + " t=" + t + " allowed=" + res.allowed() + " bucket=" + res.limiter().getBucketState("burstUser"));
             lim = res.limiter();
-            t += 0.5; // 每次间隔 0.5s，会泄漏 0.25 单位
+            t += 0.5;
         }
     }
 

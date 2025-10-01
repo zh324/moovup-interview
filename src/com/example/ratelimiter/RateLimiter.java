@@ -8,7 +8,7 @@ import java.util.Objects;
 public final class RateLimiter {
     public final double capacity;
     public final double leakRate; // units per second
-    // immutable mapping: for "functional" style we copy map on updates
+    // immutable mapping: for functional style we copy map on updates
     private final Map<String, Bucket> buckets;
 
     public RateLimiter(double capacity, double leakRate) {
@@ -23,12 +23,11 @@ public final class RateLimiter {
         this.buckets = Collections.unmodifiableMap(buckets);
     }
 
-    // Create factory
     public static RateLimiter create(double capacity, double leakRate) {
         return new RateLimiter(capacity, leakRate);
     }
 
-    // Return pair [allowed, newLimiter]
+    // Return Result pair [allowed, newLimiter]
     public Result allowRequest(String userId, double timestamp) {
         Objects.requireNonNull(userId, "userId");
         Bucket old = buckets.get(userId);
@@ -66,16 +65,14 @@ public final class RateLimiter {
             double leaked = elapsed * leakRate;
             double levelAfterLeak = Math.max(0.0, old.getLevel() - leaked);
             double levelAfterAdd = levelAfterLeak + 1.0;
-
-            // Decide whether to allow
             if (levelAfterAdd > capacity + 1e-12) {
-                // reject: do not change lastTimestamp used for leak calculation (keep it non-decreasing)
+                // reject: do not change lastTimestamp used for leak calculation to keep it non-decreasing
                 // but update audit fields: lastSeenRequestTimestamp and lastRejectedTimestamp
                 Bucket updated = new Bucket(
                         old.getLevel(),                       // level unchanged
                         old.getLastTimestamp(),               // keep leak base unchanged
-                        timestamp,                             // record we saw a request now
-                        timestamp                              // record the rejection time
+                        timestamp,                             // record that we saw a request now
+                        timestamp                              // record for the rejection time
                 );
                 Map<String, Bucket> newMap = copyAndPut(userId, updated);
                 return new Result(false, new RateLimiter(capacity, leakRate, newMap));
